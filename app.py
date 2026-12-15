@@ -48,11 +48,6 @@ def load_models():
 
 @st.cache_data
 def load_dataset():
-    """
-    The training dataset is optional at deployment time.
-    It is intentionally excluded from GitHub because it is very large.
-    Prediction still works using the saved model and TF-IDF vectorizer.
-    """
     if DATA_PATH.exists():
         return pd.read_csv(DATA_PATH)
 
@@ -64,8 +59,6 @@ def load_results():
     return pd.read_csv(RESULT_PATH)
 
 
-# The original CSV dataset is optional. The deployed app only needs
-# the trained model, TF-IDF vectorizer, and model comparison results.
 required_files = [
     MODEL_PATH,
     VECTORIZER_PATH,
@@ -104,38 +97,34 @@ st.markdown("""
 <style>
 
 .stApp {
-    background-color: #050505 !important;
-    color: #FFFFFF !important;
+    background-color: #050505;
+    color: white;
 }
 
 [data-testid="stHeader"] {
-    background-color: #050505 !important;
+    background-color: #050505;
 }
 
 [data-testid="stSidebar"] {
-    background-color: #101010 !important;
+    background-color: #101010;
     border-right: 1px solid #303030;
 }
 
-[data-testid="stSidebar"] > div {
-    background-color: #101010 !important;
-}
-
 [data-testid="stSidebar"] h1 {
-    color: #3B82F6 !important;
+    color: #3B82F6;
 }
 
 [data-testid="stSidebar"] p,
 [data-testid="stSidebar"] label {
-    color: #E5E5E5 !important;
+    color: #E5E5E5;
 }
 
 h1, h2, h3, h4 {
-    color: #FFFFFF !important;
+    color: white !important;
 }
 
 .main-heading {
-    color: #FFFFFF;
+    color: white;
     font-size: 36px;
     font-weight: 800;
     margin-bottom: 8px;
@@ -148,14 +137,12 @@ h1, h2, h3, h4 {
 }
 
 .section-heading {
-    color: #FFFFFF;
+    color: white;
     font-size: 22px;
     font-weight: 700;
     margin-top: 25px;
     margin-bottom: 18px;
 }
-
-/* METRIC CARDS */
 
 .metric-card {
     background: #171717;
@@ -163,12 +150,6 @@ h1, h2, h3, h4 {
     border-radius: 14px;
     padding: 23px 18px;
     min-height: 125px;
-    transition: 0.2s;
-}
-
-.metric-card:hover {
-    border-color: #555555;
-    transform: translateY(-3px);
 }
 
 .metric-label {
@@ -190,72 +171,39 @@ h1, h2, h3, h4 {
 .yellow { color: #EAB308 !important; }
 .purple { color: #A78BFA !important; }
 
-/* BUTTONS */
-
 .stButton > button {
-    background-color: #2563EB !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    border-radius: 9px !important;
-    font-weight: 700 !important;
+    background-color: #2563EB;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-weight: 700;
     min-height: 45px;
 }
 
 .stButton > button:hover {
-    background-color: #1D4ED8 !important;
-    border: 1px solid #60A5FA !important;
+    background-color: #1D4ED8;
+    color: white;
 }
-
-/* TEXT AREA */
 
 .stTextArea textarea {
-    background-color: #171717 !important;
-    color: #FFFFFF !important;
-    border: 1px solid #404040 !important;
-    border-radius: 10px !important;
-}
-
-.stTextArea textarea::placeholder {
-    color: #858585 !important;
-}
-
-.stTextArea label {
-    color: #FFFFFF !important;
-}
-
-/* CHARTS */
-
-[data-testid="stPlotlyChart"] {
-    background-color: #050505;
-    border: 1px solid #252525;
-    border-radius: 12px;
-    padding: 8px;
-}
-
-/* DARK TABLE */
-
-[data-testid="stDataFrame"] {
-    background-color: #171717 !important;
-    border: 1px solid #404040 !important;
+    background-color: #171717;
+    color: white;
+    border: 1px solid #404040;
     border-radius: 10px;
 }
 
-[data-testid="stDataFrame"] * {
-    color: #FFFFFF !important;
+.stTextArea label {
+    color: white;
 }
-
-/* STATUS CARD */
 
 .status-card {
     background: #123321;
     border: 1px solid #22C55E;
     border-radius: 10px;
     padding: 14px;
-    color: #FFFFFF;
+    color: white;
     font-weight: 600;
 }
-
-/* INFORMATION CARD */
 
 .info-card {
     background: #171717;
@@ -266,8 +214,6 @@ h1, h2, h3, h4 {
     line-height: 1.6;
 }
 
-/* FOOTER */
-
 .footer {
     text-align: center;
     color: #A3A3A3;
@@ -276,7 +222,7 @@ h1, h2, h3, h4 {
 }
 
 hr {
-    border-color: #303030 !important;
+    border-color: #303030;
 }
 
 </style>
@@ -289,7 +235,7 @@ hr {
 
 def metric_card(label, value, color, icon):
 
-    html = f"""
+    st.markdown(f"""
     <div class="metric-card">
         <div class="metric-label">
             {icon} &nbsp; {label}
@@ -298,9 +244,7 @@ def metric_card(label, value, color, icon):
             {value}
         </div>
     </div>
-    """
-
-    st.markdown(html, unsafe_allow_html=True)
+    """, unsafe_allow_html=True)
 
 
 def page_heading(title, subtitle):
@@ -328,16 +272,27 @@ def info_card(message):
 # 5. DATASET STATISTICS
 # =====================================================
 
+
+# =====================================================
+# 5. DATASET STATISTICS
+# =====================================================
+
 total_articles = len(df)
 
 if total_articles > 0 and "label" in df.columns:
-    fake_count = int((df["label"] == 0).sum())
-    real_count = int((df["label"] == 1).sum())
+
+    labels = df["label"].astype(str).str.strip().str.lower()
+
+    fake_count = int(labels.isin(["fake", "0"]).sum())
+    real_count = int(labels.isin(["real", "1"]).sum())
+
     dataset_available = True
+
 else:
     fake_count = 0
     real_count = 0
     dataset_available = False
+
 
 accuracy_row = results[
     results["Model"] == "Logistic Regression"
@@ -455,14 +410,15 @@ if page == "Dashboard":
     )
 
     if dataset_available:
+
         col1, col2 = st.columns(2)
 
-        with col1:
+        chart_data = pd.DataFrame({
+            "News Type": ["Fake News", "Real News"],
+            "Articles": [fake_count, real_count]
+        })
 
-            chart_data = pd.DataFrame({
-                "News Type": ["Fake News", "Real News"],
-                "Articles": [fake_count, real_count]
-            })
+        with col1:
 
             fig = px.bar(
                 chart_data,
@@ -481,35 +437,23 @@ if page == "Dashboard":
                 title="Fake vs Real Articles",
                 paper_bgcolor="#050505",
                 plot_bgcolor="#111111",
-                font=dict(color="#FFFFFF", size=14),
-                showlegend=False,
-                xaxis=dict(
-                    title="News Type",
-                    gridcolor="#333333"
-                ),
-                yaxis=dict(
-                    title="Articles",
-                    gridcolor="#333333"
-                )
+                font=dict(color="white"),
+                showlegend=False
             )
 
             fig.update_traces(
-                texttemplate="%{text:,}",
-                textposition="outside",
-                textfont=dict(color="#FFFFFF")
+                textposition="outside"
             )
 
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
 
         with col2:
 
-            pie_data = pd.DataFrame({
-                "News Type": ["Fake News", "Real News"],
-                "Articles": [fake_count, real_count]
-            })
-
             fig2 = px.pie(
-                pie_data,
+                chart_data,
                 names="News Type",
                 values="Articles",
                 color="News Type",
@@ -524,21 +468,20 @@ if page == "Dashboard":
             fig2.update_layout(
                 title="Dataset Composition",
                 paper_bgcolor="#050505",
-                plot_bgcolor="#050505",
-                font=dict(color="#FFFFFF", size=14)
+                font=dict(color="white")
             )
 
-            fig2.update_traces(
-                textfont=dict(color="#FFFFFF"),
-                textinfo="percent"
+            st.plotly_chart(
+                fig2,
+                use_container_width=True
             )
 
-            st.plotly_chart(fig2, use_container_width=True)
     else:
+
         info_card(
-            "📁 The original training CSV is not included in the cloud deployment. "
-            "News detection remains available; dataset distribution charts will "
-            "appear when the CSV is added."
+            "📁 The original training CSV is not included in the cloud "
+            "deployment. News detection remains available; dataset "
+            "distribution charts will appear when the CSV is added."
         )
 
     st.markdown(
@@ -551,7 +494,8 @@ if page == "Dashboard":
     with s1:
         metric_card(
             "FAKE NEWS PERCENTAGE",
-            f"{fake_count / total_articles * 100:.2f}%" if dataset_available else "N/A",
+            f"{fake_count / total_articles * 100:.2f}%"
+            if dataset_available else "N/A",
             "red",
             "🚨"
         )
@@ -559,7 +503,8 @@ if page == "Dashboard":
     with s2:
         metric_card(
             "REAL NEWS PERCENTAGE",
-            f"{real_count / total_articles * 100:.2f}%" if dataset_available else "N/A",
+            f"{real_count / total_articles * 100:.2f}%"
+            if dataset_available else "N/A",
             "green",
             "✅"
         )
@@ -641,33 +586,44 @@ elif page == "Detect News":
                         model.predict(transformed_text)[0]
                     )
 
-                    probabilities = model.predict_proba(
-                        transformed_text
-                    )[0]
-
-                    classes = list(model.classes_)
-
-                    fake_probability = (
-                        float(probabilities[classes.index(0)]) * 100
+                    prediction_label = (
+                        "Fake News" if prediction == 0 else "Real News"
                     )
 
-                    real_probability = (
-                        float(probabilities[classes.index(1)]) * 100
-                    )
+                    if hasattr(model, "predict_proba"):
+
+                        probabilities = model.predict_proba(
+                            transformed_text
+                        )[0]
+
+                        classes = list(model.classes_)
+
+                        if 0 not in classes or 1 not in classes:
+                            st.error(
+                                "The model must use class labels 0 and 1."
+                            )
+                            st.stop()
+
+                        fake_probability = float(
+                            probabilities[classes.index(0)]
+                        ) * 100
+
+                        real_probability = float(
+                            probabilities[classes.index(1)]
+                        ) * 100
+
+                    else:
+
+                        st.error(
+                            "The selected model does not support probability prediction."
+                        )
+                        st.stop()
 
                     confidence = (
                         fake_probability
                         if prediction == 0
                         else real_probability
                     )
-
-                    prediction_label = (
-                        "Fake News"
-                        if prediction == 0
-                        else "Real News"
-                    )
-
-                    # SAVE TO SQLITE
 
                     save_prediction(
                         news_text,
@@ -763,19 +719,44 @@ elif page == "Prediction History":
 
     history = get_history()
 
-    total = len(history)
+    if history:
 
-    fake_total = sum(
-        1 for record in history
-        if record[2] == "Fake News"
+        history_df = pd.DataFrame(
+            history,
+            columns=[
+                "ID",
+                "News Text",
+                "Prediction",
+                "Fake Probability",
+                "Real Probability",
+                "Confidence",
+                "Date"
+            ]
+        )
+
+    else:
+
+        history_df = pd.DataFrame(
+            columns=[
+                "ID",
+                "News Text",
+                "Prediction",
+                "Fake Probability",
+                "Real Probability",
+                "Confidence",
+                "Date"
+            ]
+        )
+
+    total = len(history_df)
+
+    fake_total = int(
+        (history_df["Prediction"] == "Fake News").sum()
     )
 
-    real_total = sum(
-        1 for record in history
-        if record[2] == "Real News"
+    real_total = int(
+        (history_df["Prediction"] == "Real News").sum()
     )
-
-    # HISTORY STATISTICS
 
     c1, c2, c3 = st.columns(3)
 
@@ -807,24 +788,9 @@ elif page == "Prediction History":
 
     st.markdown("### 📋 Previous Predictions")
 
-    if history:
-
-        history_df = pd.DataFrame(
-            history,
-            columns=[
-                "ID",
-                "News Text",
-                "Prediction",
-                "Fake Probability",
-                "Real Probability",
-                "Confidence",
-                "Date"
-            ]
-        )
+    if not history_df.empty:
 
         display_df = history_df.copy()
-
-        # FORMAT PROBABILITIES TO TWO DECIMAL PLACES
 
         for column in [
             "Fake Probability",
@@ -836,21 +802,15 @@ elif page == "Prediction History":
                 lambda value: f"{float(value):.2f}%"
             )
 
-        # SHORTEN ARTICLE TEXT
-
-        display_df["News Text"] = (
-            display_df["News Text"].apply(
-                lambda value: (
-                    value[:100] + "..."
-                    if len(value) > 100
-                    else value
-                )
+        display_df["News Text"] = display_df["News Text"].apply(
+            lambda value: (
+                str(value)[:100] + "..."
+                if len(str(value)) > 100
+                else str(value)
             )
         )
 
-        display_df = display_df.drop(
-            columns=["ID"]
-        )
+        display_df = display_df.drop(columns=["ID"])
 
         display_df = display_df.rename(
             columns={
@@ -861,47 +821,13 @@ elif page == "Prediction History":
             }
         )
 
-        # DARK TABLE STYLING
-
-        styled_history = (
-            display_df.style
-            .set_properties(**{
-                "background-color": "#171717",
-                "color": "#FFFFFF",
-                "border-color": "#404040",
-                "padding": "12px"
-            })
-            .set_table_styles([
-                {
-                    "selector": "th",
-                    "props": [
-                        ("background-color", "#252525"),
-                        ("color", "#FFFFFF"),
-                        ("font-weight", "bold"),
-                        ("border-color", "#404040"),
-                        ("padding", "12px")
-                    ]
-                },
-                {
-                    "selector": "td",
-                    "props": [
-                        ("background-color", "#171717"),
-                        ("color", "#FFFFFF"),
-                        ("border-color", "#404040")
-                    ]
-                }
-            ])
-        )
-
         st.dataframe(
-            styled_history,
+            display_df,
             use_container_width=True,
             hide_index=True
         )
 
         st.divider()
-
-        # ARTICLE DETAILS
 
         st.markdown("### 🔎 View Article Details")
 
@@ -970,8 +896,6 @@ elif page == "Prediction History":
 
         st.divider()
 
-        # DOWNLOAD HISTORY
-
         csv_data = history_df.to_csv(
             index=False
         ).encode("utf-8")
@@ -983,10 +907,6 @@ elif page == "Prediction History":
             mime="text/csv",
             use_container_width=True
         )
-
-        st.write("")
-
-        # CLEAR HISTORY
 
         with st.expander("🗑️ Manage Prediction History"):
 
@@ -1074,11 +994,9 @@ elif page == "Model Analytics":
         hide_index=True
     )
 
-    # PERFORMANCE CHART
-
     st.markdown("### 📊 Performance Comparison")
 
-    numeric_columns = [
+    metric_columns = [
         column for column in [
             "Accuracy",
             "Precision",
@@ -1088,48 +1006,55 @@ elif page == "Model Analytics":
         if column in results.columns
     ]
 
-    chart_results = results.melt(
-        id_vars="Model",
-        value_vars=numeric_columns,
-        var_name="Metric",
-        value_name="Score"
-    )
+    if "Model" in results.columns and metric_columns:
 
-    fig3 = px.bar(
-        chart_results,
-        x="Model",
-        y="Score",
-        color="Metric",
-        barmode="group",
-        color_discrete_sequence=[
-            "#3B82F6",
-            "#EF4444",
-            "#22C55E",
-            "#EAB308"
-        ],
-        template="plotly_dark"
-    )
-
-    fig3.update_layout(
-        title="Machine Learning Model Performance",
-        paper_bgcolor="#050505",
-        plot_bgcolor="#111111",
-        font=dict(color="#FFFFFF", size=14),
-        yaxis=dict(
-            range=[0, 1.05],
-            gridcolor="#333333"
-        ),
-        xaxis=dict(
-            gridcolor="#333333"
+        chart_results = results.melt(
+            id_vars="Model",
+            value_vars=metric_columns,
+            var_name="Metric",
+            value_name="Score"
         )
-    )
 
-    st.plotly_chart(
-        fig3,
-        use_container_width=True
-    )
+        fig3 = px.bar(
+            chart_results,
+            x="Model",
+            y="Score",
+            color="Metric",
+            barmode="group",
+            color_discrete_sequence=[
+                "#3B82F6",
+                "#EF4444",
+                "#22C55E",
+                "#EAB308"
+            ],
+            template="plotly_dark"
+        )
 
-    # CONFUSION MATRIX
+        fig3.update_layout(
+            title="Machine Learning Model Performance",
+            paper_bgcolor="#050505",
+            plot_bgcolor="#111111",
+            font=dict(color="white", size=14),
+            yaxis=dict(
+                range=[0, 1.05],
+                gridcolor="#333333"
+            ),
+            xaxis=dict(
+                gridcolor="#333333"
+            )
+        )
+
+        st.plotly_chart(
+            fig3,
+            use_container_width=True
+        )
+
+    else:
+
+        st.warning(
+            "Model performance chart cannot be generated. "
+            "Check the model comparison CSV columns."
+        )
 
     st.markdown("### 🔲 Confusion Matrix")
 
