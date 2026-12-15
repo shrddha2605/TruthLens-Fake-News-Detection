@@ -30,7 +30,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 MODEL_PATH = BASE_DIR / "models" / "fake_news_model.pkl"
 VECTORIZER_PATH = BASE_DIR / "models" / "tfidf_vectorizer.pkl"
-DATA_PATH = BASE_DIR / "data" / "cleaned_news.csv"
+DATA_PATH = BASE_DIR / "data" / "dashboard_news.csv"
 RESULT_PATH = BASE_DIR / "results" / "model_comparison.csv"
 MATRIX_PATH = BASE_DIR / "results" / "confusion_matrix.png"
 
