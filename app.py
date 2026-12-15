@@ -48,7 +48,15 @@ def load_models():
 
 @st.cache_data
 def load_dataset():
-    return pd.read_csv(DATA_PATH)
+    """
+    The training dataset is optional at deployment time.
+    It is intentionally excluded from GitHub because it is very large.
+    Prediction still works using the saved model and TF-IDF vectorizer.
+    """
+    if DATA_PATH.exists():
+        return pd.read_csv(DATA_PATH)
+
+    return pd.DataFrame(columns=["label"])
 
 
 @st.cache_data
@@ -56,10 +64,11 @@ def load_results():
     return pd.read_csv(RESULT_PATH)
 
 
+# The original CSV dataset is optional. The deployed app only needs
+# the trained model, TF-IDF vectorizer, and model comparison results.
 required_files = [
     MODEL_PATH,
     VECTORIZER_PATH,
-    DATA_PATH,
     RESULT_PATH
 ]
 
@@ -321,9 +330,14 @@ def info_card(message):
 
 total_articles = len(df)
 
-fake_count = int((df["label"] == 0).sum())
-
-real_count = int((df["label"] == 1).sum())
+if total_articles > 0 and "label" in df.columns:
+    fake_count = int((df["label"] == 0).sum())
+    real_count = int((df["label"] == 1).sum())
+    dataset_available = True
+else:
+    fake_count = 0
+    real_count = 0
+    dataset_available = False
 
 accuracy_row = results[
     results["Model"] == "Logistic Regression"
@@ -406,7 +420,7 @@ if page == "Dashboard":
     with c1:
         metric_card(
             "TOTAL ARTICLES",
-            f"{total_articles:,}",
+            f"{total_articles:,}" if dataset_available else "N/A",
             "blue",
             "📰"
         )
@@ -414,7 +428,7 @@ if page == "Dashboard":
     with c2:
         metric_card(
             "FAKE ARTICLES",
-            f"{fake_count:,}",
+            f"{fake_count:,}" if dataset_available else "N/A",
             "red",
             "🚨"
         )
@@ -422,7 +436,7 @@ if page == "Dashboard":
     with c3:
         metric_card(
             "REAL ARTICLES",
-            f"{real_count:,}",
+            f"{real_count:,}" if dataset_available else "N/A",
             "green",
             "✅"
         )
@@ -440,85 +454,92 @@ if page == "Dashboard":
         unsafe_allow_html=True
     )
 
-    col1, col2 = st.columns(2)
+    if dataset_available:
+        col1, col2 = st.columns(2)
 
-    with col1:
+        with col1:
 
-        chart_data = pd.DataFrame({
-            "News Type": ["Fake News", "Real News"],
-            "Articles": [fake_count, real_count]
-        })
+            chart_data = pd.DataFrame({
+                "News Type": ["Fake News", "Real News"],
+                "Articles": [fake_count, real_count]
+            })
 
-        fig = px.bar(
-            chart_data,
-            x="News Type",
-            y="Articles",
-            color="News Type",
-            text="Articles",
-            color_discrete_map={
-                "Fake News": "#EF4444",
-                "Real News": "#22C55E"
-            },
-            template="plotly_dark"
-        )
-
-        fig.update_layout(
-            title="Fake vs Real Articles",
-            paper_bgcolor="#050505",
-            plot_bgcolor="#111111",
-            font=dict(color="#FFFFFF", size=14),
-            showlegend=False,
-            xaxis=dict(
-                title="News Type",
-                gridcolor="#333333"
-            ),
-            yaxis=dict(
-                title="Articles",
-                gridcolor="#333333"
+            fig = px.bar(
+                chart_data,
+                x="News Type",
+                y="Articles",
+                color="News Type",
+                text="Articles",
+                color_discrete_map={
+                    "Fake News": "#EF4444",
+                    "Real News": "#22C55E"
+                },
+                template="plotly_dark"
             )
+
+            fig.update_layout(
+                title="Fake vs Real Articles",
+                paper_bgcolor="#050505",
+                plot_bgcolor="#111111",
+                font=dict(color="#FFFFFF", size=14),
+                showlegend=False,
+                xaxis=dict(
+                    title="News Type",
+                    gridcolor="#333333"
+                ),
+                yaxis=dict(
+                    title="Articles",
+                    gridcolor="#333333"
+                )
+            )
+
+            fig.update_traces(
+                texttemplate="%{text:,}",
+                textposition="outside",
+                textfont=dict(color="#FFFFFF")
+            )
+
+            st.plotly_chart(fig, use_container_width=True)
+
+        with col2:
+
+            pie_data = pd.DataFrame({
+                "News Type": ["Fake News", "Real News"],
+                "Articles": [fake_count, real_count]
+            })
+
+            fig2 = px.pie(
+                pie_data,
+                names="News Type",
+                values="Articles",
+                color="News Type",
+                color_discrete_map={
+                    "Fake News": "#EF4444",
+                    "Real News": "#22C55E"
+                },
+                hole=0.55,
+                template="plotly_dark"
+            )
+
+            fig2.update_layout(
+                title="Dataset Composition",
+                paper_bgcolor="#050505",
+                plot_bgcolor="#050505",
+                font=dict(color="#FFFFFF", size=14)
+            )
+
+            fig2.update_traces(
+                textfont=dict(color="#FFFFFF"),
+                textinfo="percent"
+            )
+
+            st.plotly_chart(fig2, use_container_width=True)
+    else:
+        info_card(
+            "📁 The original training CSV is not included in the cloud deployment. "
+            "News detection remains available; dataset distribution charts will "
+            "appear when the CSV is added."
         )
-
-        fig.update_traces(
-            texttemplate="%{text:,}",
-            textposition="outside",
-            textfont=dict(color="#FFFFFF")
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-    with col2:
-
-        pie_data = pd.DataFrame({
-            "News Type": ["Fake News", "Real News"],
-            "Articles": [fake_count, real_count]
-        })
-
-        fig2 = px.pie(
-            pie_data,
-            names="News Type",
-            values="Articles",
-            color="News Type",
-            color_discrete_map={
-                "Fake News": "#EF4444",
-                "Real News": "#22C55E"
-            },
-            hole=0.55,
-            template="plotly_dark"
-        )
-
-        fig2.update_layout(
-            title="Dataset Composition",
-            paper_bgcolor="#050505",
-            plot_bgcolor="#050505",
-            font=dict(color="#FFFFFF", size=14)
-        )
-
-        fig2.update_traces(
-            textfont=dict(color="#FFFFFF"),
-            textinfo="percent"
-        )
-
-        st.plotly_chart(fig2, use_container_width=True)
 
     st.markdown(
         '<div class="section-heading">📋 Dataset Summary</div>',
@@ -530,7 +551,7 @@ if page == "Dashboard":
     with s1:
         metric_card(
             "FAKE NEWS PERCENTAGE",
-            f"{fake_count / total_articles * 100:.2f}%",
+            f"{fake_count / total_articles * 100:.2f}%" if dataset_available else "N/A",
             "red",
             "🚨"
         )
@@ -538,7 +559,7 @@ if page == "Dashboard":
     with s2:
         metric_card(
             "REAL NEWS PERCENTAGE",
-            f"{real_count / total_articles * 100:.2f}%",
+            f"{real_count / total_articles * 100:.2f}%" if dataset_available else "N/A",
             "green",
             "✅"
         )
